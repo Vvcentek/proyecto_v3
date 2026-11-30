@@ -1,0 +1,206 @@
+{
+  "fecha": "2026-11-30T19:11:53.792Z",
+  "ejecutor": "Newman 6.2.3",
+  "servidor": "Backend Spring Boot local aislado, perfil demo, puerto 18188",
+  "peticiones": {
+    "total": 47,
+    "pending": 0,
+    "failed": 0
+  },
+  "comprobaciones": {
+    "total": 79,
+    "pending": 0,
+    "failed": 0
+  },
+  "fallos": [],
+  "resultados": [
+    {
+      "peticion": "Salud de la API",
+      "estado": 200
+    },
+    {
+      "peticion": "Documentación OpenAPI utilizada por Swagger",
+      "estado": 200
+    },
+    {
+      "peticion": "Registrar cliente nuevo",
+      "estado": 201
+    },
+    {
+      "peticion": "Rechazar correo duplicado",
+      "estado": 409
+    },
+    {
+      "peticion": "Validar correo incorrecto",
+      "estado": 400
+    },
+    {
+      "peticion": "Registro público no permite asignarse ADMIN",
+      "estado": 400
+    },
+    {
+      "peticion": "Iniciar sesión CLIENTE",
+      "estado": 200
+    },
+    {
+      "peticion": "Iniciar sesión ADMIN de demostración",
+      "estado": 200
+    },
+    {
+      "peticion": "Consultar sesión autenticada",
+      "estado": 200
+    },
+    {
+      "peticion": "Rechazar contraseña incorrecta",
+      "estado": 401
+    },
+    {
+      "peticion": "Rechazar acceso sin JWT",
+      "estado": 401
+    },
+    {
+      "peticion": "Crear producto como ADMIN",
+      "estado": 201
+    },
+    {
+      "peticion": "Consultar catálogo público",
+      "estado": 200
+    },
+    {
+      "peticion": "Buscar por nombre",
+      "estado": 200
+    },
+    {
+      "peticion": "Buscar por categoría",
+      "estado": 200
+    },
+    {
+      "peticion": "Consultar detalle",
+      "estado": 200
+    },
+    {
+      "peticion": "Actualizar parcialmente con PATCH",
+      "estado": 200
+    },
+    {
+      "peticion": "Actualizar producto completo con PUT",
+      "estado": 200
+    },
+    {
+      "peticion": "Cliente no puede crear productos",
+      "estado": 403
+    },
+    {
+      "peticion": "Crear pedido como CLIENTE",
+      "estado": 201
+    },
+    {
+      "peticion": "Comprobar descuento de stock",
+      "estado": 200
+    },
+    {
+      "peticion": "Consultar historial del cliente",
+      "estado": 200
+    },
+    {
+      "peticion": "Consultar detalle del pedido",
+      "estado": 200
+    },
+    {
+      "peticion": "Rechazar compra que supera stock",
+      "estado": 409
+    },
+    {
+      "peticion": "Cliente no puede modificar seguimiento",
+      "estado": 403
+    },
+    {
+      "peticion": "Pasar pedido a preparación",
+      "estado": 200
+    },
+    {
+      "peticion": "Cancelar pedido de prueba",
+      "estado": 200
+    },
+    {
+      "peticion": "Repetir cancelación sin duplicar stock",
+      "estado": 200
+    },
+    {
+      "peticion": "Comprobar stock repuesto una sola vez",
+      "estado": 200
+    },
+    {
+      "peticion": "Crear VENDEDOR como ADMIN",
+      "estado": 201
+    },
+    {
+      "peticion": "Listar usuarios como ADMIN",
+      "estado": 200
+    },
+    {
+      "peticion": "Consultar usuario por UUID",
+      "estado": 200
+    },
+    {
+      "peticion": "Editar perfil conservando contraseña",
+      "estado": 200
+    },
+    {
+      "peticion": "Verificar login del vendedor editado",
+      "estado": 200
+    },
+    {
+      "peticion": "VENDEDOR puede consultar pedidos",
+      "estado": 200
+    },
+    {
+      "peticion": "VENDEDOR no puede administrar usuarios",
+      "estado": 403
+    },
+    {
+      "peticion": "Dar de baja al vendedor de prueba",
+      "estado": 204
+    },
+    {
+      "peticion": "Comprobar baja lógica",
+      "estado": 200
+    },
+    {
+      "peticion": "JWT anterior de cuenta desactivada deja de funcionar",
+      "estado": 401
+    },
+    {
+      "peticion": "Cuenta desactivada no puede iniciar sesión",
+      "estado": 401
+    },
+    {
+      "peticion": "Guardar mensaje público",
+      "estado": 201
+    },
+    {
+      "peticion": "Consultar bandeja como ADMIN",
+      "estado": 200
+    },
+    {
+      "peticion": "Cliente no puede leer la bandeja",
+      "estado": 403
+    },
+    {
+      "peticion": "Eliminar producto de prueba",
+      "estado": 204
+    },
+    {
+      "peticion": "Producto eliminado ya no está disponible",
+      "estado": 404
+    },
+    {
+      "peticion": "Pedido conserva su detalle histórico",
+      "estado": 200
+    },
+    {
+      "peticion": "Dar de baja al cliente generado",
+      "estado": 204
+    }
+  ]
+}
