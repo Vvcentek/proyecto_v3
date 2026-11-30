@@ -1,4 +1,14 @@
 target/
+# Guías locales del equipo
+/README.md
+/LEEME.txt
+/ENTREGA.md
+/docs/CAMBIOS_PARA_EL_EQUIPO.md
+/docs/GUIA_EXPOSICION.md
+/docs/GUIA_PRESENTACION_FERRETERIA.txt
+/docs/INICIAR_PROYECTO.md
+/docs/REVISION_MANUAL.md
+
 data/
 .env
 .env.*

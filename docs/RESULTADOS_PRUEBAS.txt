@@ -59,8 +59,6 @@ ALCANCE
 La base probada es H2. El perfil MySQL está preparado y requiere validación
 con un servidor MySQL y las variables del equipo.
 No hay procesamiento de pagos ni envío de correo; pedidos y consultas sí se guardan.
-Estas comprobaciones fueron automatizadas. El grupo debe realizar su propia
-revisión manual siguiendo REVISION_MANUAL.md y ensayar GUIA_EXPOSICION.md.
+Estas comprobaciones fueron automatizadas.
 Durante la validación del 29 de noviembre no se crearon commits ni se subió código.
-La publicación posterior de la misma aplicación se realiza desde las ramas LuisDev;
-ver README.md y docs/INICIAR_PROYECTO.md para descargar ambos repositorios.
+La publicación posterior de la misma aplicación se realiza desde las ramas LuisDev.
