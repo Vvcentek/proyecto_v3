@@ -1,0 +1,698 @@
+FERRETERÍA LOS MAESTROS — GUÍA PARA ENTENDER Y PRESENTAR EL PROYECTO
+
+Lee primero los puntos 1 a 5. Si tienes poco tiempo, después estudia el punto 8,
+que corresponde a Luis, y ensaya el recorrido del punto 11 con la aplicación abierta.
+Las rutas de este texto parten de la carpeta que descomprimiste del proyecto.
+Esta guía explica la versión entregada en Ferreteria_Entrega3.zip.
+Desde GitHub se pueden descargar los repositorios como frontend y backend;
+ver docs/INICIAR_PROYECTO.md y mantener esa organización de carpetas.
+
+1. QUÉ ES LO QUE TENEMOS
+
+Tenemos dos programas que trabajan juntos:
+
+FRONTEND: la página que se ve en el navegador, construida con React y Vite.
+Muestra formularios, productos, carrito, pedidos y panel de administración.
+Normalmente se abre en http://127.0.0.1:5178.
+
+BACKEND: el programa Java con Spring Boot. Recibe peticiones HTTP, valida los
+datos, comprueba permisos y consulta o modifica la base de datos.
+Se ejecuta en http://localhost:8088.
+
+BASE DE DATOS: H2, integrada al backend. Guarda información en un archivo del
+computador donde se ejecuta Spring Boot. No hay que instalar MySQL para usar
+esta configuración. El navegador no se conecta directamente a H2.
+
+Frase para presentar:
+"Nuestro proyecto es una ferretería con frontend React y backend Spring Boot.
+Se comunican mediante una API REST utilizando HTTP y datos JSON. El backend
+utiliza JPA para guardar la información en una base H2 persistente en archivos."
+
+2. QUÉ SE GUARDA Y DÓNDE
+
+Usuarios y sus perfiles ........ Base H2 del backend.
+Contraseñas .................... Hash BCrypt en la base, no texto de contraseña.
+Productos y existencias ........ Base H2 del backend.
+Pedidos y sus artículos ........ Base H2 del backend.
+Consultas de contacto .......... Base H2 del backend.
+Carrito sin confirmar .......... localStorage del navegador.
+JWT de la sesión ............... sessionStorage de la pestaña.
+Usuario mostrado en React ..... Estado compartido en memoria, validado por la API.
+Artículos del blog y Nosotros .. Contenido estático del frontend.
+Imágenes de productos/blog ..... Archivos bajo frontend/public/img.
+
+Al ejecutar desde backend, H2 genera un archivo como:
+backend/data/ferreteria.mv.db
+
+El archivo se crea al iniciar el proyecto. No va incluido en el ZIP.
+La URL jdbc:h2:file:./data/ferreteria es relativa a la carpeta desde donde se
+ejecuta Java: por eso los comandos indican entrar primero en backend.
+
+Si se reinicia el backend, los registros se conservan. Si se elimina la base
+local, se pierde su contenido. Cada compañero que inicie su propio backend
+tendrá una base independiente; no verá automáticamente tus usuarios o compras.
+Para la exposición, utilizar un computador con ambas aplicaciones iniciadas.
+
+Al recargar la pestaña, el carrito y el token siguen disponibles. React vuelve
+a consultar /auth/me para verificar el usuario y sus permisos.
+Al cerrar sesión se borra el token y la interfaz cambia. El carrito se conserva.
+La clave JWT local temporal cambia al reiniciar Spring Boot: entonces se debe
+iniciar sesión otra vez. Esto no significa que se hayan borrado los usuarios.
+
+Hay un perfil prod para MySQL, pero necesita un servidor y variables DB_URL,
+DB_USERNAME, DB_PASSWORD y JWT_SECRET. El motor que se probó es H2.
+No presentar el proyecto como conectado a MySQL ni a una base en la nube.
+Las pruebas de integración usan H2 en memoria para aislar los casos. Eso es
+distinto de la ejecución normal de la aplicación, que utiliza H2 en archivos.
+
+3. CÓMO SE COMUNICAN LAS PARTES
+
+Ejemplo: mostrar el catálogo.
+
+Página productos.jsx
+    -> obtenerProductos() en productosService.js
+    -> apiRequest('/productos') en api.js
+    -> fetch('http://localhost:8088/api/v1/productos')
+    -> ProductoController.listar() en Java
+    -> ProductoService.listar()
+    -> ProductoRepository consulta la base H2
+    -> Java devuelve productos como JSON
+    -> React actualiza la lista y dibuja las tarjetas.
+
+Una API es el conjunto de rutas por las que se comunican los programas.
+Un endpoint es una ruta concreta junto con su método, por ejemplo:
+GET /api/v1/productos o POST /api/v1/auth/login.
+JSON es el formato de texto que se envía y recibe, con propiedades y valores.
+
+Métodos HTTP usados:
+GET: consultar información.
+POST: crear un recurso o enviar credenciales para iniciar sesión.
+PATCH: cambiar algunos campos sin reemplazar todos los datos.
+PUT: reemplazar los campos completos de un producto; está disponible en la API.
+DELETE: solicitar una baja. Aquí productos y usuarios se desactivan para
+conservar el historial en la base.
+
+Respuestas importantes:
+200: consulta o modificación correcta.
+201: recurso creado.
+204: operación correcta sin un cuerpo de respuesta, por ejemplo DELETE.
+400: datos o formato inválidos.
+401: falta autenticación o el token/las credenciales no son válidos.
+403: el usuario está autenticado pero no tiene permiso.
+404: recurso no encontrado o no accesible para esa consulta.
+409: conflicto, por ejemplo correo repetido, falta de stock o estado no permitido.
+
+4. QUÉ HACE CADA CARPETA
+
+FRONTEND
+src/pages: pantallas completas, como catálogo, login y administración.
+src/components: partes reutilizables, como tarjetas, Navbar y filas del carrito.
+src/services: operaciones de la tienda y comunicación HTTP con el backend.
+src/hooks: lógica React compartida entre pantallas.
+src/layouts: estructura común de la tienda y estructura/protección del panel.
+src/utils: constantes, rutas y utilidades.
+src/tests: pruebas unitarias y de componentes con respuestas HTTP controladas.
+e2e: recorridos en Chrome contra el backend real.
+public/img: imágenes que puede servir el frontend.
+
+BACKEND
+auth: registro, login, usuario, perfil, contraseña y roles.
+productos: catálogo y administración de productos.
+usuarios: administración de cuentas, permisos y bajas.
+pedidos: compra, stock, artículos e historial de estados.
+contacto: recepción y consulta de mensajes.
+config: seguridad, CORS, Swagger y datos de demostración.
+common: errores comunes, manejo de excepciones y estado de la API.
+src/main/resources: configuración de puerto y base de datos.
+src/test: pruebas de integración de los endpoints y reglas de negocio.
+
+Dentro de cada módulo Java hay responsabilidades distintas:
+
+Controller: recibe HTTP, interpreta la ruta y llama al servicio.
+Service: decide qué se puede hacer según las reglas de la tienda.
+Repository: consulta y guarda entidades usando JPA.
+Entity: clase que representa los datos persistidos en una tabla.
+DTO: contrato de entrada o salida. Evita devolver campos internos como el hash.
+
+5. PALABRAS DEL CÓDIGO QUE DEBEN PODER EXPLICAR
+
+React: biblioteca que dibuja la interfaz a partir de componentes y estado.
+JSX: sintaxis de los archivos .jsx que permite describir la interfaz en JavaScript.
+Componente: función que devuelve una parte de la pantalla.
+Props: datos que un componente recibe de su componente padre.
+useState: guarda datos de una pantalla y provoca su actualización al cambiarlos.
+useEffect: sincroniza un componente con consultas, eventos u otros sistemas.
+useMemo: conserva un cálculo mientras no cambian sus dependencias.
+useCallback: conserva la referencia de una función mientras no cambian sus dependencias.
+useRef: conserva una referencia o contador sin provocar por sí solo otro render.
+useSyncExternalStore: conecta React con el estado de sesión compartido.
+async: indica que la función trabaja con operaciones asíncronas.
+await: espera el resultado de una promesa antes de continuar esa función.
+fetch: API del navegador que realiza peticiones HTTP.
+try/catch/finally: intenta la operación, maneja errores y ejecuta una limpieza final.
+event.preventDefault(): evita el envío tradicional del formulario con recarga.
+map: transforma una lista, por ejemplo productos en tarjetas.
+filter: conserva los elementos que cumplen una condición.
+reduce: acumula valores, por ejemplo unidades o importes.
+spread (...): copia/combina propiedades o elementos.
+?.: accede a un dato solo si el objeto existe.
+JSON.stringify: transforma un objeto en texto JSON para enviarlo o guardarlo.
+response.json(): interpreta el cuerpo JSON recibido del servidor.
+
+Spring Boot: inicia y configura la aplicación Java y su servidor HTTP.
+Maven: gestiona dependencias, compilación y pruebas. mvnw es el Wrapper incluido.
+JPA: permite trabajar con entidades y repositorios para persistir datos.
+Hibernate: implementación JPA utilizada por Spring Boot en este proyecto.
+@Entity: marca una clase como entidad persistente.
+@Table: configura el nombre y restricciones de su tabla.
+@Id: identifica la clave primaria.
+UUID: identificador usado para usuarios, productos y pedidos.
+@ManyToOne: varios registros relacionados con uno, como pedidos de un usuario.
+@OneToMany: un registro relacionado con varios, como artículos de un pedido.
+@RestController: expone rutas que reciben/devuelven datos por HTTP.
+@RequestMapping: define el prefijo de rutas de un controlador.
+@GetMapping/@PostMapping/@PatchMapping/@DeleteMapping: asignan método y ruta.
+@RequestBody: convierte el JSON recibido a un DTO Java.
+@PathVariable: recibe un dato de la URL, como el id del producto.
+@Valid: aplica las validaciones declaradas en el DTO.
+@NotBlank/@Email/@Min/@Size: ejemplos de restricciones de los campos.
+@Service: identifica la clase que aplica reglas de negocio.
+@Transactional: ejecuta las operaciones de base como una unidad; un error
+de negocio puede revertir sus cambios. readOnly=true se usa para consultas.
+@PreAuthorize: exige permisos antes de ejecutar una operación.
+@AuthenticationPrincipal: obtiene la identidad ya autenticada por Spring Security.
+@Bean: registra un objeto que Spring podrá reutilizar o inyectar.
+Constructor con dependencias: Spring entrega los servicios o repositorios necesarios.
+Enum: conjunto de valores permitidos, por ejemplo ADMIN o PENDIENTE.
+BigDecimal: tipo usado para calcular importes sin los errores típicos de coma flotante.
+BCrypt: algoritmo que genera/verifica hashes de contraseña.
+JWT: token firmado que identifica al usuario y tiene vencimiento.
+CORS: configura qué orígenes del navegador pueden llamar a la API.
+Swagger: interfaz interactiva de documentación y pruebas de los endpoints.
+
+6. MAPA DE LOS ARCHIVOS PRINCIPALES DE REACT
+
+frontend/src/main.jsx
+Inicia React dentro del elemento root y coloca BrowserRouter para navegar.
+
+frontend/src/App.jsx
+Define qué componente muestra cada URL. Las rutas /admin/productos y /admin/usuarios
+usan SoloAdministrador. /admin utiliza AdminLayout. Incluye rutas de edición con :id.
+
+frontend/src/services/api.js
+BASE_URL: obtiene VITE_API_URL o usa http://localhost:8088/api/v1.
+obtenerToken/guardarToken/borrarToken: operan sobre sessionStorage.
+apiRequest: prepara headers, agrega Bearer si corresponde, convierte body a JSON,
+ejecuta fetch, interpreta la respuesta y maneja errores. Ante 401 autenticado
+borra el token y avisa al estado de sesión. No inventa datos cuando falla la API.
+ApiError: conserva el estado HTTP y el mensaje que se muestra en la interfaz.
+
+frontend/src/services/productosService.js
+obtenerProductos: GET del catálogo; admite el parámetro buscar.
+obtenerProductoPorId: GET de un detalle.
+preparar: envía solo campos aceptados y convierte precio/stock a número.
+crearProducto: POST de alta.
+actualizarProducto: PATCH; conserva lo no enviado.
+eliminarProducto: DELETE.
+
+frontend/src/pages/productos.jsx
+Carga el catálogo con useConsulta. Guarda la búsqueda en useState. Normaliza
+tildes y mayúsculas y filtra nombre/categoría con useMemo. La búsqueda visible
+se hace sobre la lista ya recibida; también existe búsqueda en la API.
+
+frontend/src/components/products/ProductList.jsx
+Muestra una cuadrícula de ProductCard o un mensaje de lista vacía.
+
+frontend/src/components/products/ProductCard.jsx
+Recibe producto por props. Muestra imagen, nombre, categoría, CLP y stock.
+Enlaza al detalle y agrega una unidad con una operación asíncrona. Muestra errores.
+
+frontend/src/pages/producto.detalle.jsx
+Lee id desde la URL, consulta el producto y permite elegir cantidad.
+Espera agregarAlCarrito y no muestra éxito si falla el stock o la consulta.
+
+frontend/src/hooks/useConsulta.js
+Comparte estado de carga, datos, error y función de reintento. Utiliza referencias
+y un contador de solicitud para ignorar respuestas antiguas o posteriores al desmontaje.
+
+frontend/src/services/carritoService.js
+cantidadValida: admite enteros mayores que cero.
+validarStock: rechaza cantidades mayores que las existencias consultadas.
+obtenerCarrito/guardarCarrito: leen y guardan el carrito local.
+agregarAlCarrito: consulta el producto real y suma lo que ya estaba agregado.
+actualizarCantidadCarrito: consulta de nuevo stock/precio antes de cambiar la cantidad.
+sincronizarCarrito: actualiza precios y disponibilidad al abrir la página.
+eliminarDelCarrito/vaciarCarrito: retiran artículos del carrito local.
+obtenerCantidadCarrito: suma unidades, no el número de filas.
+calcularImportes: suma precio por cantidad y separa el IVA que ya está incluido.
+Ejemplo: total 11.900 -> neto 10.000 e IVA 1.900; no se agregan otros 1.900 al total.
+
+frontend/src/pages/carrito.jsx
+Escucha el carrito persistido, permite cambios y configura retiro/despacho.
+comprar: exige sesión y espera crearPedido. Solo después del éxito vacía el
+carrito y abre Mis pedidos. Si el backend rechaza stock, conserva el carrito.
+
+frontend/src/components/cart/CartItem.jsx
+Dibuja una fila con cantidad, subtotal y botón de eliminación. Recibe callbacks.
+frontend/src/components/cart/CartSummary.jsx
+Presenta subtotal, neto, IVA incluido y total calculados por el servicio.
+
+frontend/src/components/common/Navbar.jsx
+Muestra enlaces, nombre de usuario, salida, pedidos y acceso al panel según rol.
+El contador se actualiza al recibir el evento del carrito, sin recargar la página.
+Header.jsx y Footer.jsx presentan encabezado y pie comunes.
+
+frontend/src/hooks/useStoredValue.js y src/utils/storage.js
+Comparten la lectura del carrito y notifican cambios mediante eventos. Esto
+permite actualizar la página del carrito y Navbar en la misma pestaña.
+
+frontend/src/services/pedidosService.js
+crearPedido: POST con tipoEntrega, dirección cuando corresponde y lista de
+productoId/cantidad. No envía precio ni total elegidos por el navegador.
+obtenerPedidos/obtenerPedido: consultan historial o un pedido.
+cambiarEstadoPedido: PATCH para el seguimiento autorizado.
+
+frontend/src/pages/pedidos.jsx
+Muestra pedidos devueltos por la API. En administración permite al personal
+solicitar únicamente las siguientes transiciones de estado válidas.
+
+frontend/src/services/contactosService.js y pages/contacto.jsx
+Envían nombre/correo/mensaje y esperan confirmación de guardado.
+pages/admin/contactos-admin.jsx consulta y muestra los mensajes recibidos.
+
+frontend/src/pages/admin/admin.jsx
+Carga indicadores reales del catálogo, pedidos y usuarios. La consulta de
+usuarios se ejecuta solamente para ADMIN, no para VENDEDOR.
+
+frontend/src/pages/admin/productos-admin.jsx y producto-form.jsx
+Listado y formulario de alta/edición de productos. Esperan al servidor antes
+de volver al listado. Un error conserva el formulario para corregirlo.
+
+frontend/src/pages/admin/usuarios-admin.jsx y usuario-form.jsx
+Listado y formulario de usuarios. Al editar, password vacía se omite para
+conservar el hash existente. Eliminar desactiva la cuenta y mantiene su fila.
+
+frontend/src/services/usuariosService.js
+Solicita CRUD administrativo. Normaliza roles de ADMIN/CLIENTE/VENDEDOR a
+admin/cliente/vendedor para la interfaz. Esta normalización no concede permisos:
+el backend sigue decidiendo quién puede realizar cada operación.
+
+frontend/src/pages/blogs.jsx, blog-detalles.jsx y nosotros.jsx
+Contenido informativo estático; no todas las páginas necesitan una consulta a la API.
+frontend/src/components/forms/Input.jsx y Button.jsx
+Controles reutilizables para formularios.
+frontend/src/utils/validations.js
+Validación del formulario de productos; el backend vuelve a validar los datos.
+frontend/src/utils/constants.js y routes.js
+Centralizan nombres compartidos, claves y direcciones de navegación.
+frontend/src/layouts/MainLayout/MainLayout.jsx
+Compone encabezado, Navbar, contenido de la ruta y pie de la tienda.
+frontend/src/index.css y App.css
+Hojas que carga la aplicación para presentación, cuadrículas, formularios,
+panel y adaptación a pantallas pequeñas. assets/css conserva hojas auxiliares
+heredadas; no son las importaciones principales de esta versión.
+
+7. MAPA DE LOS ARCHIVOS JAVA
+
+Todos estos módulos están bajo backend/src/main/java/cl/losmaestros/api/.
+
+FerreteriaApplication.java
+Punto de entrada Java. SpringApplication.run inicia la aplicación y su servidor.
+
+config/SecurityConfig.java
+passwordEncoder: configura BCrypt con factor 12.
+jwtKey: utiliza JWT_SECRET o genera una clave temporal local. En prod exige clave.
+jwtEncoder: construye el emisor de tokens firmados.
+jwtDecoder: verifica firma HS256, emisor, vencimiento y presencia de identidad.
+security: define endpoints públicos/protegidos, respuesta 401/403 y sesión HTTP
+stateless. Al autenticar consulta el usuario activo y rol vigente en la base.
+corsConfigurationSource: permite los orígenes y métodos del frontend configurados.
+
+config/OpenApiConfig.java
+Configura título, descripción y autorización Bearer de Swagger.
+
+config/DemoData.java
+Con perfil demo crea cinco productos si el catálogo inicial está vacío y la
+cuenta demo de administrador si no existe. No reemplaza sus contraseñas cada inicio.
+
+auth/Usuario.java
+Entidad usuarios: id, nombre, apellidos, correo, hash, rol, activo y perfil.
+actualizarDatos/actualizarPerfil modifican campos; cambiarPassword recibe un hash;
+desactivar realiza baja lógica. Los getters exponen valores al resto del backend.
+
+auth/UsuarioRepository.java
+Consultas JPA por correo, RUN e identificador, duplicados y bloqueos de usuarios.
+
+auth/AuthDtos.java
+Registro: datos aceptados al registrar. Login: correo/password de entrada.
+UsuarioView: datos públicos sin contraseña. TokenResponse: JWT más usuario y vigencia.
+
+auth/AuthController.java
+POST /register -> registrar; POST /login -> login; GET /me -> perfil autenticado.
+@Valid exige las validaciones del DTO antes de entrar al servicio.
+
+auth/AuthService.java
+registrar: normaliza correo, rechaza duplicados, valida RUN, genera hash BCrypt,
+asigna CLIENTE y guarda el perfil. El registro público no crea ADMIN.
+login: busca la cuenta activa, compara contraseña con el hash y firma un JWT.
+actual: consulta el perfil por el identificador autenticado.
+
+auth/PerfilUsuario.java
+textoOpcional limpia espacios; normalizarRun acepta formatos, limpia puntos/guion,
+valida dígito verificador chileno y devuelve el RUN normalizado.
+auth/ContrasenaValida.java
+Restricción de contraseñas utilizada por registro/administración; considera
+el límite de bytes UTF-8 que acepta BCrypt.
+auth/Rol.java
+Enum ADMIN, VENDEDOR y CLIENTE.
+
+productos/Producto.java
+Entidad productos. actualizar aplica solo cambios presentes. descontar/reponer
+modifican stock. desactivar retira el producto del catálogo sin perder su historial.
+productos/ProductoDtos.java
+Contratos Crear, Cambios y View para validar entradas y publicar respuestas.
+productos/ProductoController.java
+Rutas CRUD. GET público; POST/PUT/PATCH/DELETE requieren ADMIN.
+productos/ProductoService.java
+listar y obtener consultan productos activos. crear guarda uno nuevo. actualizar
+bloquea y modifica. eliminar desactiva en una transacción.
+productos/ProductoRepository.java
+JpaRepository evita escribir las operaciones básicas a mano. La consulta de
+productos activos se ordena por nombre. bloquear usa PESSIMISTIC_WRITE para
+coordinar ventas y modificaciones concurrentes del inventario.
+
+usuarios/UsuarioController.java
+CRUD de cuentas exclusivamente ADMIN. Obtiene el id del administrador desde JWT.
+usuarios/UsuarioDtos.java
+Datos de creación y PATCH, con rol, estado activo y perfil. No admite passwordHash.
+usuarios/UsuarioService.java
+crear: valida duplicados y guarda una contraseña protegida.
+actualizar: conserva campos omitidos; cambia el hash solo si se envía password.
+eliminar: desactiva y conserva la cuenta para no romper pedidos anteriores.
+Protege el acceso propio y exige conservar al menos un ADMIN activo. Bloquea y
+revalida administradores para evitar problemas con cambios concurrentes.
+
+pedidos/Pedido.java
+Entidad pedidos con usuario, fecha, estado, entrega, dirección, total y artículos.
+agregar suma el subtotal del artículo al total.
+pedidos/ItemPedido.java
+Entidad items_pedido, relacionada con pedido y producto. Copia nombre y precio
+de la compra: editar el catálogo después no modifica pedidos anteriores.
+getSubtotal multiplica precio unitario por cantidad con BigDecimal.
+pedidos/PedidoDtos.java
+Crear contiene tipo de entrega y productoId/cantidad. View devuelve el resumen
+confirmado, artículos y total. CambiarEstado recibe el nuevo estado solicitado.
+pedidos/PedidoController.java
+Obtiene la identidad del JWT. esCliente determina si se limita la consulta al
+propietario. ADMIN/VENDEDOR pueden gestionar estados, CLIENTE ve pedidos propios.
+pedidos/PedidoService.java
+crear: valida dirección de despacho y productos repetidos; bloquea productos
+en orden fijo, comprueba stock, descuenta y guarda pedido/artículos juntos.
+listar/obtener: filtran por propietario cuando el controlador indica CLIENTE.
+Nota de lectura: el parámetro booleano llamado personal en estos métodos se
+refiere a una consulta de pedidos propios; se recibe desde esCliente(auth).
+cambiarEstado: permite transiciones válidas y repone stock al cancelar una vez.
+pedidos/PedidoRepository.java
+Consultas de historial por usuario/todos y bloqueo al cambiar estado.
+pedidos/EstadoPedido.java y TipoEntrega.java
+Valores permitidos de seguimiento y entrega.
+RETIRO: PENDIENTE -> PREPARACION -> ENTREGADO.
+DESPACHO: PENDIENTE -> PREPARACION -> DESPACHADO -> ENTREGADO.
+Se puede cancelar desde PENDIENTE/PREPARACION, no desde cualquier estado final.
+
+contacto/Contacto.java y ContactoRepository.java
+Entidad contactos y acceso persistente a las consultas recibidas.
+contacto/ContactoDtos.java
+Crear valida el formulario, Confirmacion comunica guardado y View muestra la bandeja.
+contacto/ContactoController.java
+POST público para recibir consultas; GET de bandeja exclusivo ADMIN.
+contacto/ContactoService.java
+Normaliza y guarda el mensaje; consulta mensajes ordenados para administración.
+
+common/ApiException.java
+Excepción de negocio con un estado HTTP conocido.
+common/ApiError.java
+Formato JSON de error: timestamp, status, message y errors.
+common/ExceptionHandlerAdvice.java
+Traduce excepciones en respuestas de validación, duplicados, permisos y otros
+errores, evitando enviar un rastro interno de Java al navegador.
+common/SaludController.java
+GET /api/v1/salud: comprueba que la API responde.
+
+backend/src/main/resources/application.yml
+Puerto 8088, H2 en archivos, validaciones de JSON, duración JWT de 60 minutos,
+orígenes CORS y dirección de Swagger. ddl-auto:update crea/actualiza el esquema
+a partir de las entidades; no se necesita ejecutar un script SQL manual al iniciar.
+application-prod.yml configura MySQL con variables de entorno.
+backend/pom.xml declara las dependencias y herramientas de compilación Java.
+frontend/package.json declara dependencias y comandos de React, pruebas y build.
+
+8. LUIS: TU PARTE, AUTENTICACIÓN Y ADMINISTRACIÓN
+
+Empieza por explicar un login completo, siguiendo este orden de archivos:
+
+A. frontend/src/pages/login.jsx
+Los estados correo y password contienen lo que el usuario escribe.
+manejarEnvio usa preventDefault para evitar la recarga del formulario.
+Limpia el error, marca enviando y espera iniciarSesion(correo,password).
+Si hay éxito navega a la ruta solicitada o al panel/inicio según el rol.
+catch muestra el mensaje recibido; finally vuelve a habilitar el botón.
+
+B. frontend/src/services/authService.js -> iniciarSesion
+Llama a apiRequest con POST /auth/login y correo/password. auth:false indica
+que iniciar sesión no exige un token anterior. Espera token más usuario.
+Guarda el token en sessionStorage, programa su vencimiento y publica el perfil.
+
+C. frontend/src/services/api.js -> apiRequest
+Construye http://localhost:8088/api/v1/auth/login. Pone Content-Type JSON,
+convierte el objeto con JSON.stringify y hace fetch. Lee la respuesta JSON.
+Si falla HTTP lanza ApiError para que el formulario muestre el error.
+
+D. backend/src/main/java/cl/losmaestros/api/auth/AuthController.java -> login
+Recibe el JSON convertido a AuthDtos.Login y validado con @Valid.
+Entrega los datos a AuthService.login.
+
+E. backend/src/main/java/cl/losmaestros/api/auth/AuthService.java -> login
+Consulta UsuarioRepository.findByCorreo. Comprueba cuenta activa y compara
+la contraseña con BCrypt. Si no coincide responde 401. Si coincide firma un JWT
+con identificador, emisor, rol y vencimiento; devuelve token y UsuarioView.
+
+F. frontend/src/hooks/useAuth.js y estado compartido
+Navbar y rutas reciben el mismo usuario actualizado. useSyncExternalStore
+notifica los cambios a los componentes que escuchan esa sesión.
+
+G. frontend/src/layouts/AdminLayout/AdminLayout.jsx
+Espera la validación inicial. Si no hay sesión redirige a login. Si es CLIENTE
+rechaza el panel. ADMIN/VENDEDOR entran al panel, pero SoloAdministrador limita
+productos/usuarios/contacto a ADMIN. Esto se combina con la protección del backend.
+
+Para explicar la recarga de sesión:
+"Al recargar se reinicia la memoria de React, pero el token sigue en
+sessionStorage. restaurarSesion llama a GET /auth/me. Spring verifica el JWT y
+el usuario activo, y React utiliza el perfil devuelto para reconstruir la interfaz."
+
+Funciones adicionales de authService.js:
+publicar: actualiza el estado compartido y avisa a los oyentes.
+suscribirSesion: registra a los componentes que escuchan cambios.
+estadoSesion: devuelve una instantánea del estado para React.
+obtenerSesion: devuelve el usuario actual en memoria.
+inicializarSesion: inicia una sola restauración inicial, evitando consultas en bucle.
+restaurarSesion: consulta /me; comparte la promesa cuando ya hay otra restauración.
+revision: evita que una respuesta antigua restaure sesión después de cerrar o cambiarla.
+programarVencimiento: usa la fecha exp para un temporizador de la interfaz.
+No verifica la firma criptográfica: esa tarea corresponde al servidor.
+cerrarSesion: borra token, cancela temporizador y publica usuario nulo.
+registrarUsuario: manda el perfil sin rol; el backend asigna CLIENTE.
+
+Frase de Luis para ensayar:
+"Mi parte conecta el registro y el acceso con la API. El formulario llama al
+servicio de autenticación, que realiza un POST con fetch. Spring valida el
+correo y la contraseña almacenada como hash BCrypt. Devuelve un JWT y un perfil
+sin contraseña. Compartimos ese perfil en React y enviamos el JWT en las
+peticiones protegidas. Al recargar verificamos /auth/me. Los permisos se
+aplican en las rutas del frontend y también en Spring Security."
+
+Si te toca administrar usuarios, abre además:
+frontend/src/pages/admin/usuario-form.jsx -> services/usuariosService.js
+-> backend/src/main/java/cl/losmaestros/api/usuarios/UsuarioController.java -> UsuarioService.java
+-> auth/UsuarioRepository.java.
+Explica por qué password vacía no se manda al editar y por qué la baja es lógica.
+
+9. SEGURIDAD EXPLICADA SIN CONFUSIONES
+
+ADMIN: administra productos, usuarios, consultas y pedidos.
+VENDEDOR: entra al panel y gestiona seguimiento de pedidos; no administra
+productos, usuarios ni la bandeja de contacto.
+CLIENTE: navega, compra y consulta sus pedidos, sin panel administrativo.
+VISITANTE: catálogo y contacto públicos; necesita login para pedidos protegidos.
+
+JWT no es una contraseña ni contiene la contraseña del usuario. Está firmado:
+el backend rechaza modificaciones, vencimiento o un usuario no disponible.
+Su contenido puede leerse; no afirmar que todo el token está cifrado.
+Cambiar el rol en JavaScript no concede permisos reales. Spring consulta el rol
+vigente en la base, y @PreAuthorize controla operaciones administrativas.
+Ocultar un botón ayuda a la interfaz, pero el permiso final está en la API.
+Cerrar sesión aquí elimina el token del navegador; no es una revocación global
+de todos los tokens emitidos previamente.
+El proyecto usa HTTP en el entorno local de demostración.
+
+10. PREPARAR EL COMPUTADOR ANTES DE EXPONER
+
+Descomprimir el ZIP completo y abrir su carpeta en Visual Studio Code.
+Necesitan Node.js 24 LTS con npm/npx y un JDK 17 con JAVA_HOME configurado.
+La primera instalación requiere internet para descargar dependencias.
+
+Terminal 1, desde la carpeta principal:
+cd backend
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=demo"
+
+Esperar el mensaje de inicio. Dejar esa terminal abierta.
+Probar http://localhost:8088/api/v1/salud.
+
+Terminal 2, desde la carpeta principal:
+cd frontend
+npx pnpm@11.25.0 install --frozen-lockfile
+npx pnpm@11.25.0 dev
+
+Dejar esa terminal abierta y visitar http://127.0.0.1:5178.
+Las dependencias se instalan una vez; después normalmente basta con el comando dev.
+
+Abrir otra pestaña: http://localhost:8088/swagger-ui/index.html.
+Cuenta demo: admin@losmaestros.cl / DemoAdmin123!
+
+Dejar listas estas pantallas: catálogo, login, panel y Swagger.
+Dejar listos en VS Code: login.jsx, authService.js, api.js, AuthController.java,
+AuthService.java, SecurityConfig.java y application.yml.
+Para Network: F12 -> pestaña Red/Network -> filtro Fetch/XHR.
+Ensayar todo antes de la exposición para evitar descargar dependencias durante ella.
+
+11. RECORRIDO DE PRESENTACIÓN SUGERIDO (10 A 15 MINUTOS)
+
+0:00–1:00. Presentar la ferretería y su arquitectura.
+Mostrar las carpetas frontend/backend. Decir React + Spring Boot + H2 + JPA + JWT.
+Explicar que el backend corre en 8088 y la web en 5178.
+
+1:00–2:00. Mostrar configuración y modelos de datos.
+Abrir application.yml, señalar jdbc:h2:file y explicar persistencia local.
+Mostrar Usuario.java, Producto.java, Pedido.java e ItemPedido.java.
+Una cuenta puede tener varios pedidos y un pedido varios artículos.
+
+2:00–4:00. Mostrar Swagger.
+Probar GET /productos público. Iniciar sesión con POST /auth/login.
+Copiar solo el campo token de la respuesta. Pulsar Authorize y pegarlo sin
+comillas y sin escribir Bearer: Swagger agrega el prefijo.
+Probar GET /auth/me y explicar quién está autenticado.
+Mostrar un endpoint administrativo con su esquema y método.
+
+4:00–6:00. Mostrar registro, login y permisos (Luis).
+Registrar un cliente con RUN válido. Usar un correo distinto en cada ensayo.
+Ejemplo de RUN válido: 12.345.678-5, si no está registrado en esa base.
+Probar credenciales incorrectas y correctas. Recargar y conservar sesión.
+Intentar entrar a /admin como CLIENTE y mostrar el rechazo.
+Con F12 -> Network, mostrar POST /auth/login, su Request Payload y respuesta.
+Seguir la cadena de archivos del punto 8, sin limitarse a leer el código.
+
+6:00–9:00. Catálogo y CRUD.
+Como ADMIN crear un producto de demostración con stock 3 y precio 1190.
+Editar solo el precio y mostrar que nombre, categoría e imagen se conservan.
+Buscarlo por nombre/categoría y abrir el detalle. Añadir una unidad al carrito.
+Cambiar a dos unidades y comprobar el subtotal. Intentar sobrepasar el stock.
+
+9:00–12:00. Pedido y persistencia.
+Con un cliente confirmar pedido. Mostrar POST /pedidos en Network: solo IDs,
+cantidades y entrega, sin precio o total elegido por el navegador.
+Mostrar Mis pedidos y verificar stock reducido en catálogo.
+Como ADMIN/VENDEDOR abrir pedidos y pasar PENDIENTE a PREPARACION.
+En un pedido de prueba, cancelar y verificar reposición una sola vez.
+Si van a demostrar reinicio, hacerlo con tiempo: reiniciar backend, volver a
+iniciar sesión por la nueva clave temporal y mostrar que los registros siguen.
+
+12:00–13:00. Contacto y otras páginas.
+Enviar una consulta, entrar como ADMIN y mostrarla en la bandeja.
+Abrir blogs y Nosotros. Explicar que son contenido informativo estático.
+
+13:00–15:00. Evidencia y preguntas.
+Mostrar docs/RESULTADOS_PRUEBAS.txt y, si el profesor lo pide, ejecutar los tests.
+Cada integrante debe estar listo para seguir la integración de una página,
+porque el profesor puede elegir cuáles deben explicar.
+
+12. RESPUESTAS CORTAS PARA PREGUNTAS DEL PROFESOR
+
+¿Dónde está la base?
+"Es H2 local en archivos. Se crea en data al ejecutar desde backend. JPA la
+utiliza desde los repositorios; React accede mediante la API."
+
+¿Cómo sé que no todo está en localStorage?
+"Al crear productos, usuarios, pedidos y contacto vemos POST/PATCH en Network.
+Los endpoints guardan mediante JPA. En localStorage solo persistimos el carrito."
+
+¿Cómo explicas frontend y backend?
+"Frontend recibe acciones y muestra resultados; backend valida, aplica las
+reglas, controla acceso y guarda datos. Se comunican por HTTP con JSON."
+
+¿Qué ocurre con la contraseña?
+"Se envía al registro/login y se guarda como hash BCrypt en el servidor.
+Las respuestas de usuario no devuelven contraseña ni hash."
+
+¿Cómo se mantiene la sesión al recargar?
+"Se conserva el JWT en sessionStorage y se consulta /auth/me para recuperar
+un perfil validado antes de mostrar las funciones protegidas."
+
+¿Qué pasa si modifico el rol en el navegador?
+"No consigo permiso en la API: Spring consulta el usuario y rol vigentes
+y valida la autorización de cada operación protegida."
+
+¿Qué hace fetch?
+"Realiza la petición HTTP desde el navegador. Aquí se centraliza en apiRequest."
+
+¿Qué hace await?
+"Espera el resultado de una operación asíncrona antes de continuar esa función;
+no bloquea toda la interfaz."
+
+¿Por qué validan dos veces stock?
+"La primera comprobación ayuda al usuario al preparar el carrito. La definitiva
+ocurre en la transacción del pedido porque otra compra pudo consumir stock."
+
+¿Por qué el cliente no envía el total?
+"Para que no pueda decidir el importe manipulando el navegador. El backend
+lee los precios reales y calcula el total con BigDecimal."
+
+¿Qué es una transacción?
+"Hace que pedido y descuento de stock se confirmen juntos. Si falta stock
+para un artículo se revierte la compra, sin un pedido guardado a medias."
+
+¿Qué pasa si borran un producto usado en un pedido?
+"La baja es lógica. Se conserva la relación y el artículo guarda el nombre y
+precio de la compra, así que el historial no cambia al editar el catálogo."
+
+¿Todos ven todos los pedidos?
+"CLIENTE ve los suyos. ADMIN/VENDEDOR pueden consultar todos y gestionar estados."
+
+¿Qué hace contacto?
+"Guarda la consulta y permite al administrador leerla. No envía un email."
+
+¿Hay pago real?
+"No hay una pasarela integrada. Creamos y seguimos un pedido real en la base."
+
+¿Qué mostraron las pruebas?
+"67 pruebas del backend, 107 pruebas de React y 16 recorridos distintos en
+Chrome. También comprobamos persistencia después de reiniciar el backend."
+No decir que esos tests fueron ejecutados manualmente por los estudiantes.
+
+¿El proyecto ya está desplegado?
+"Esta versión funciona localmente con frontend y backend iniciados. Su código
+se publica en las ramas LuisDev de los repositorios indicados en README.md.
+Publicar el código no significa que la web esté alojada en internet."
+
+13. QUÉ ESTUDIAR HOY SI TIENES POCO TIEMPO
+
+Primero: explicar con tus palabras React -> fetch -> Controller -> Service
+-> Repository -> H2 -> JSON -> React.
+Segundo: practicar el punto 8 siguiendo el login con el código abierto.
+Tercero: diferenciar base de datos, carrito local y token de sesión.
+Cuarto: demostrar registro, login, recarga, permisos y cierre sin leer un guion.
+Quinto: repasar CRUD de productos y creación de un pedido por si el profesor
+elige otra página. Estudien los tres la integración, no solamente una pantalla.
+
+El objetivo del ensayo es poder señalar qué dato sale, qué endpoint lo recibe,
+qué regla se aplica, dónde se guarda y qué respuesta utiliza React.

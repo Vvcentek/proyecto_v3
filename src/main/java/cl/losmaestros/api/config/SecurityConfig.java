@@ -68,6 +68,9 @@ public class SecurityConfig {
                 .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                 .requestMatchers("/api/v1/auth/register", "/api/v1/auth/login", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/api/v1/salud").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/productos", "/api/v1/productos/*").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/contacto").permitAll()
+                .requestMatchers("/api/v1/usuarios", "/api/v1/usuarios/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/v1/contacto").hasRole("ADMIN")
                 .anyRequest().authenticated())
             .oauth2ResourceServer(oauth -> oauth
                 .authenticationEntryPoint((request, response, ex) -> {

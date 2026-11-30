@@ -31,15 +31,18 @@ public class AuthService {
     public AuthDtos.UsuarioView registrar(AuthDtos.Registro datos) {
         String correo = datos.correo().trim().toLowerCase(Locale.ROOT);
         if (usuarios.existsByCorreo(correo)) throw ApiException.conflict("Este correo ya esta registrado.");
-        if (datos.password().getBytes(StandardCharsets.UTF_8).length > 72) throw ApiException.badRequest("La contrasena no puede superar 72 bytes.");
+        String run = PerfilUsuario.normalizarRun(datos.run());
+        if (run != null && usuarios.existsByRun(run)) throw ApiException.conflict("Este RUN ya esta registrado.");
         Usuario usuario = new Usuario(datos.nombre().trim(), datos.apellidos().trim(), correo, passwords.encode(datos.password()), Rol.CLIENTE);
+        usuario.actualizarPerfil(run, PerfilUsuario.textoOpcional(datos.region()), PerfilUsuario.textoOpcional(datos.comuna()), PerfilUsuario.textoOpcional(datos.direccion()));
         return AuthDtos.UsuarioView.from(usuarios.saveAndFlush(usuario));
     }
 
     @Transactional(readOnly = true)
     public AuthDtos.TokenResponse login(AuthDtos.Login datos) {
         Usuario usuario = usuarios.findByCorreo(datos.correo().trim().toLowerCase(Locale.ROOT)).orElse(null);
-        if (usuario == null || !usuario.isActivo() || !passwords.matches(datos.password(), usuario.getPasswordHash())) {
+        if (usuario == null || !usuario.isActivo() || datos.password().getBytes(StandardCharsets.UTF_8).length > 72
+                || !passwords.matches(datos.password(), usuario.getPasswordHash())) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Correo o contrasena incorrectos.");
         }
         Instant ahora = Instant.now();

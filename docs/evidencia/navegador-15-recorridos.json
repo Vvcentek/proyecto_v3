@@ -1,0 +1,77 @@
+[
+  {
+    "prueba": "admin inicia sesión y restaura el JWT mediante /me al recargar",
+    "resultado": "expected",
+    "duracion_ms": 4904
+  },
+  {
+    "prueba": "administrador crea, edita por PATCH y elimina un producto con persistencia real",
+    "resultado": "expected",
+    "duracion_ms": 4779
+  },
+  {
+    "prueba": "registra un cliente con perfil y rechaza un correo duplicado sin elevar su rol",
+    "resultado": "expected",
+    "duracion_ms": 3988
+  },
+  {
+    "prueba": "login inválido muestra el error HTTP y no abre una sesión",
+    "resultado": "expected",
+    "duracion_ms": 1697
+  },
+  {
+    "prueba": "el catálogo consulta la API y filtra nombres y categorías sin tildes",
+    "resultado": "expected",
+    "duracion_ms": 1654
+  },
+  {
+    "prueba": "carrito acumula, cambia cantidades, persiste al recargar y elimina artículos",
+    "resultado": "expected",
+    "duracion_ms": 2798
+  },
+  {
+    "prueba": "valida el stock actual al agregar y al cambiar cantidades sin perder el carrito",
+    "resultado": "expected",
+    "duracion_ms": 2630
+  },
+  {
+    "prueba": "pedido RETIRO descuenta stock, persiste y recorre estados válidos",
+    "resultado": "expected",
+    "duracion_ms": 7015
+  },
+  {
+    "prueba": "pedido DESPACHO descuenta stock, persiste y recorre estados válidos",
+    "resultado": "expected",
+    "duracion_ms": 6745
+  },
+  {
+    "prueba": "un pedido rechazado por stock conserva el carrito y no registra una compra",
+    "resultado": "expected",
+    "duracion_ms": 3861
+  },
+  {
+    "prueba": "cancelar un pedido repone stock una sola vez y mantiene su historial",
+    "resultado": "expected",
+    "duracion_ms": 4649
+  },
+  {
+    "prueba": "cliente y vendedor respetan permisos de rutas y endpoints reales",
+    "resultado": "expected",
+    "duracion_ms": 9313
+  },
+  {
+    "prueba": "salir borra el token, conserva el carrito y exige autenticación al volver al panel",
+    "resultado": "expected",
+    "duracion_ms": 4209
+  },
+  {
+    "prueba": "administración crea, edita y desactiva usuarios sin borrar su fila",
+    "resultado": "expected",
+    "duracion_ms": 4629
+  },
+  {
+    "prueba": "contacto guarda la consulta en la API y aparece en la bandeja del administrador",
+    "resultado": "expected",
+    "duracion_ms": 3932
+  }
+]

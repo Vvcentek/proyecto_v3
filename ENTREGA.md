@@ -1,33 +1,23 @@
-# Verificacion del backend de entrega 3
+# Backend integrado para revisión de entrega 3
 
-Implementacion local nueva sobre el repositorio vacio `Vvcentek/proyecto_v3`.
+Este backend se integra mediante API REST con el [frontend React](https://github.com/Den11sMor/proyecto_v2/tree/LuisDev). Ver [docs/INICIAR_PROYECTO.md](docs/INICIAR_PROYECTO.md) para iniciar ambas aplicaciones y [docs/RESULTADOS_PRUEBAS.txt](docs/RESULTADOS_PRUEBAS.txt) para los resultados de esta versión.
 
-| Exigencia | Evidencia funcional |
-| --- | --- |
-| Registro e inicio de sesion | Usuario persistido, hash BCrypt, rechazo de duplicados y login que entrega JWT |
-| CRUD de producto | GET, POST, PUT, PATCH y DELETE; escritura exclusiva para administrador |
-| Otro flujo de la tienda | Pedidos con total del servidor, descuento de existencias, historial y seguimiento |
-| Proteccion JWT | Rechazo de ausencia, manipulacion y vencimiento; roles y propiedad de pedidos |
-| Swagger | Interfaz interactiva y esquema Bearer disponibles |
+## Funciones
 
-Resultados ejecutados:
+- Registro público de CLIENTE con perfil, RUN chileno validado y correo único.
+- Login con BCrypt y JWT; consulta del perfil autenticado, firma/emisor/vencimiento y rol vigente en la base de datos.
+- CRUD de productos con escritura exclusiva ADMIN y eliminación lógica que conserva el historial.
+- Pedidos transaccionales con precios calculados por el servidor, descuento de stock, consulta por propietario y seguimiento del personal.
+- CRUD administrativo de usuarios: perfiles, contraseña opcional al editar, roles y baja lógica. Se impide retirar el acceso propio y dejar sin administradores activos.
+- Consultas de contacto guardadas en la base; recepción pública y lectura exclusiva ADMIN.
+- Swagger/OpenAPI con esquema Bearer y contratos de cada módulo.
 
-- Maven Wrapper `verify`: 26 pruebas correctas, cero fallos y cero errores; JAR generado.
-- `node scripts/probar-api.mjs`: 25 comprobaciones HTTP correctas contra el servidor iniciado.
-- `node scripts/probar-api.mjs --persistencia`: cliente y pedido conservados tras reiniciar el backend.
+## Demostración
 
-Las pruebas incluyen compras concurrentes de la ultima unidad, reversion completa cuando falta stock y cancelacion sin reposicion duplicada. Son comprobaciones automatizadas, no una afirmacion de pruebas manuales realizadas por estudiantes.
+Iniciar con perfil `demo`; usar `admin@losmaestros.cl` / `DemoAdmin123!`. Los datos son ficticios y el arranque no reemplaza cuentas existentes. Registrar un cliente desde React, iniciar sesión, comprar un producto y mostrar el pedido en la administración. Enviar contacto y leerlo como ADMIN. Usar Swagger para mostrar 401 sin token y 403 cuando un cliente intenta una operación administrativa.
 
-Los resultados HTTP estan en `evidencia/prueba-http.json` y `evidencia/persistencia.json`. No contienen tokens ni contrasenas. El resumen de Maven esta en `evidencia/pruebas-integracion.txt`.
+## Persistencia
 
-## Demostracion
+Por defecto se utiliza H2 en archivos bajo `data/`. Las pruebas automatizadas de integración usan H2 en memoria aislada. El perfil `prod` permite configurar MySQL mediante variables de entorno y requiere `JWT_SECRET`; no se incluye una base ni credenciales privadas. MySQL requiere verificación contra el servidor que utilizará el grupo.
 
-Arranca con perfil `demo`, abre `/swagger-ui/index.html` y sigue README.md: registrar cliente, iniciar sesion, usar Authorize, mostrar 401/403, iniciar sesion como administrador, crear/editar/eliminar producto y crear un pedido como cliente.
-
-Datos ficticios del perfil demo: `admin@losmaestros.cl` / `DemoAdmin123!`.
-
-## Alcance
-
-Se verifico la base H2 persistente. El perfil MySQL esta preparado pero no se probo contra un servidor MySQL. El frontend React anterior no fue modificado: sigue pendiente conectar sus servicios de localStorage con esta API. No hay procesamiento de pagos reales. El flujo de pedidos cubre el servicio adicional solicitado.
-
-El repositorio remoto debe contener estos archivos para que el docente los vea; la ejecucion local por si sola no publica el codigo. La calificacion depende de la revision docente.
+No se procesan pagos reales ni se envían correos. El flujo de compra y los mensajes sí se guardan en la base de datos.

@@ -1,0 +1,66 @@
+FERRETERÍA LOS MAESTROS — RESULTADOS DE ESTA VERSIÓN
+Fecha: 29 de noviembre de 2026 (America/Santiago).
+
+BACKEND
+Comando: mvn verify (Maven Wrapper incluido para repetirlo).
+BackendIntegrationTest: 26 correctas, 0 fallos, 0 errores.
+UsuariosContactoIntegrationTest: 41 correctas, 0 fallos, 0 errores.
+TOTAL: 67 pruebas correctas. JAR generado correctamente.
+Incluye registro, BCrypt, JWT, roles, CRUD, perfil/RUN, duplicados,
+baja lógica, último administrador, contacto, pedidos, stock,
+compras concurrentes, historial, transiciones, cancelación y Swagger.
+
+FRONTEND
+Vitest: 107 pruebas correctas en 25 archivos, 0 fallos.
+Incluye los 15 archivos solicitados originalmente y casos adicionales.
+Los servicios reales se ejecutan con respuestas fetch controladas;
+no hay llamadas a una base real durante las pruebas unitarias.
+ESLint: 77 archivos revisados, 0 errores y 0 advertencias.
+Vite build: compilación de producción correcta.
+
+NAVEGADOR CON API REAL
+Google Chrome mediante Playwright, frontend en 127.0.0.1:5178 y API en 8088.
+15 recorridos principales correctos contra Spring Boot y H2 en archivos.
+1 recorrido adicional de blogs, imágenes, enlaces, Nosotros y vista móvil correcto.
+TOTAL: 16 recorridos distintos comprobados.
+Tras ajustar únicamente estilos se repitieron panel/sesión y contenido/móvil:
+ambos correctos. No se cambiaron funciones después de estas validaciones.
+
+Se comprobó:
+- Login y sesión restaurada con /auth/me después de recargar.
+- CRUD de productos por API desde administración y persistencia al recargar.
+- Registro público con perfil, correo duplicado y credenciales inválidas.
+- Búsqueda por nombre y categoría, sin distinción de tildes.
+- Carrito, contador, cantidades, subtotal, eliminación y recarga.
+- Stock insuficiente al agregar, modificar y confirmar un pedido.
+- Pedidos con RETIRO y DESPACHO, importes del servidor y descuento de stock.
+- Seguimiento de estados y cancelación sin reposición duplicada.
+- Permisos de CLIENTE y VENDEDOR en pantallas y endpoints.
+- Cierre de sesión y protección de rutas directas.
+- Alta, edición sin reemplazar contraseña y desactivación de usuarios.
+- Contacto guardado y visible en la bandeja ADMIN tras recargar.
+- Artículos del blog, Nosotros, carga de imágenes y catálogo móvil a 390 px.
+
+PERSISTENCIA TRAS REINICIAR SPRING BOOT
+Se creó un cliente con perfil, un pedido, su descuento de existencias y una consulta.
+Se detuvo y reinició únicamente el servidor local de pruebas usando la misma base H2.
+Se volvió a iniciar sesión y se verificaron los cuatro datos: correctos.
+La clave JWT temporal cambió como está documentado; el nuevo login funcionó.
+
+EVIDENCIA
+evidencia/navegador-15-recorridos.json: resultados resumidos de los recorridos principales.
+evidencia/navegador-contenido-movil.json: resultado del recorrido adicional.
+evidencia/persistencia.json: resultado de la verificación tras reiniciar.
+evidencia/panel-administracion.png: captura final del panel.
+evidencia/catalogo-movil.png: captura final del catálogo en móvil.
+No se incluyen tokens, contraseñas de usuarios reales ni bases de datos de pruebas.
+
+ALCANCE
+La base probada es H2. El perfil MySQL está preparado y requiere validación
+con un servidor MySQL y las variables del equipo.
+No hay procesamiento de pagos ni envío de correo; pedidos y consultas sí se guardan.
+Estas comprobaciones fueron automatizadas. El grupo debe realizar su propia
+revisión manual siguiendo REVISION_MANUAL.md y ensayar GUIA_EXPOSICION.md.
+Durante la validación del 29 de noviembre no se crearon commits ni se subió código.
+La publicación posterior de la misma aplicación se realiza desde las ramas LuisDev;
+ver README.md y docs/INICIAR_PROYECTO.md para descargar ambos repositorios.
